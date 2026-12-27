@@ -1,37 +1,35 @@
 # Kleinanzeigentool
 
-Mobile Web-App zum Vorbereiten privater Kleinanzeigen.
+Private mobile Web-App zum Vorbereiten von Kleinanzeigen.
 
 ## Funktionen
 - Fotos vom iPhone auswählen und lokal speichern
 - Artikel, Zustand, Preis, Versand und Abholort erfassen
-- Titel und Beschreibung erstellen und bearbeiten
-- Entwürfe im lokalen Browser-Speicher (IndexedDB) speichern
-- Vorbereitete KI-Anbindung für Bilderkennung und Recherche vergleichbarer Online-Angebotspreise
+- KI-Bilderkennung und Anzeigenentwurf
+- Mehrere KI-Modelle als automatische Fallback-Kette
+- Gemini mit Google-Suche für aktuelle vergleichbare Online-Angebote
+- Lokale Artikelspeicherung in IndexedDB
 
-## KI-Backend einrichten (einmalig)
-Die KI läuft aus Sicherheitsgründen nicht direkt im Browser. Der API-Schlüssel gehört ausschließlich in Cloudflare Workers Secrets und darf niemals in `index.html`, GitHub Pages oder eine öffentliche Datei geschrieben werden.
+## KI einrichten
+In der App den Tab **KI-Einstellungen** öffnen und die API-Schlüssel eintragen.
 
-1. Kostenloses Cloudflare-Konto anlegen und einen Workers-Account aktivieren.
-2. In GitHub unter **Settings → Secrets and variables → Actions** drei Repository-Secrets anlegen:
-   - `CLOUDFLARE_API_TOKEN` – Cloudflare API Token mit Berechtigung zum Bearbeiten/Deployen von Workers
-   - `CLOUDFLARE_ACCOUNT_ID` – Cloudflare Account ID
-   - `OPENAI_API_KEY` – API-Schlüssel von der OpenAI API Platform
-3. Danach den Workflow **Deploy AI backend to Cloudflare Workers** unter GitHub → Actions manuell starten (oder eine Änderung an `worker.js` pushen).
-4. Nach erfolgreichem Deploy lautet die Worker-Adresse normalerweise `https://kleinanzeigentool-api.<dein-workers-subdomain>.workers.dev`.
-5. Diese Adresse in der App im Feld **Backend-Adresse** eintragen. Sie wird nur lokal auf diesem Gerät gespeichert.
+Empfohlene Reihenfolge:
+1. Google Gemini API-Key (AI Studio): primäre Bilderkennung und Websuche.
+2. Groq API-Key (optional): Fallback für Bilderkennung und Anzeigentext.
 
-Der Worker akzeptiert ausschließlich Requests von der GitHub-Pages-App unter `https://mcmon03.github.io`. Für zusätzlichen Schutz sollte in Cloudflare ein Rate-Limit für `/analyze` eingerichtet werden, da CORS allein keinen Missbrauch durch direkte HTTP-Aufrufe verhindert.
+Standardmodelle:
+- `gemini-3.8-flash`
+- `gemini-3.5-flash-lite` als Gemini-Fallback
+- `qwen/qwen3.8-27b` auf Groq als letzter Fallback
 
-## Kosten und Daten
-- Die KI-Analyse nutzt die OpenAI API. Diese wird separat vom ChatGPT-Abo abgerechnet. Bildanalyse, Textgenerierung und Websuche verursachen nutzungsabhängige API-Kosten.
-- Bei jeder KI-Analyse werden die ausgewählten Fotos und Zusatzangaben an den Worker und von dort an OpenAI gesendet.
-- Die Preisrecherche findet vergleichbare Online-Angebotspreise. Das sind nicht automatisch tatsächlich erzielte Verkaufspreise. Ergebnisse bitte prüfen.
-- Ohne KI-Analyse bleiben Artikel und Fotos lokal im Browser auf dem Gerät. Browserdaten nicht löschen, solange keine Sicherung exportiert wurde.
+Wenn ein Modell nicht verfügbar ist oder ein Kontingent-/Rate-Limit-Fehler auftritt, versucht die App das nächste konfigurierte Modell. Im Groq-Fallback wird kein Live-Marktpreis ausgegeben, weil dort in dieser Integration keine Websuche angeschlossen ist.
 
-## Noch nicht enthalten
-- Automatisches Einstellen oder Antworten auf Kleinanzeigen
-- Verlässliche Daten zu tatsächlich abgeschlossenen Verkäufen
+## Sicherheit und Datenschutz
+- API-Schlüssel werden lokal in `localStorage` auf diesem Browsergerät gespeichert und nicht in dieses GitHub-Repository geschrieben.
+- **Wichtig:** Das ist keine sichere Geheimnisverwaltung. Eine Browser-App kann auf lokale Schlüssel zugreifen; bei kompromittiertem iPhone oder verändertem JavaScript können Schlüssel ausgelesen werden. Verwende separate API-Schlüssel, kontrolliere Limits und widerrufe sie bei Verdacht auf Missbrauch.
+- Fotos und Artikeldaten bleiben lokal, bis eine KI-Analyse gestartet wird. Dann werden die ausgewählten Bilder und Angaben direkt an den jeweiligen KI-Anbieter übertragen.
+- Kostenlose Tarife und Quoten können sich ändern. Die App garantiert keine unbegrenzte kostenlose Nutzung.
+- Automatisches Einstellen oder Antworten auf Kleinanzeigen ist nicht enthalten.
 
-## GitHub Pages
-Die App wird automatisch durch den Workflow unter `.github/workflows/pages.yml` veröffentlicht.
+## Veröffentlichung
+GitHub Pages veröffentlicht die App automatisch über `.github/workflows/pages.yml`.
